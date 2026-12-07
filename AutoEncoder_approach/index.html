@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DocVerify – Document Authenticity Check</title>
+<style>
+  :root{
+    --bg:#0e1116; --panel:#171b23; --line:#262c38; --text:#e8ebf1; --mute:#8b94a7;
+    --accent:#6ea8fe; --ok:#3ecf8e; --bad:#ff5d6c;
+  }
+  @media (prefers-color-scheme: light){
+    :root{--bg:#f4f5f8; --panel:#fff; --line:#dfe2ea; --text:#161a22; --mute:#667085; --accent:#2f6fed; --ok:#0f9d63; --bad:#d92d3f;}
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:920px;margin:0 auto;padding:40px 16px 64px}
+  header{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+  .logo{width:36px;height:36px;border-radius:10px;background:var(--accent);display:grid;place-items:center;color:#fff}
+  h1{font-size:1.5rem;margin:0;letter-spacing:-.01em}
+  .sub{color:var(--mute);margin:0 0 28px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}
+  #drop{border:2px dashed var(--line);border-radius:14px;padding:44px 16px;text-align:center;cursor:pointer;transition:.15s}
+  #drop:hover,#drop.over{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,transparent)}
+  #drop strong{display:block;font-size:1.05rem;margin-top:10px}
+  #drop span{color:var(--mute);font-size:.9rem}
+  #preview{display:none;margin-top:16px;gap:16px;align-items:center}
+  #preview img{width:96px;height:96px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+  #fname{font-weight:600;word-break:break-all}
+  #fsize{color:var(--mute);font-size:.88rem}
+  .row{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}
+  button{font:inherit;border:0;border-radius:10px;padding:11px 20px;cursor:pointer;font-weight:600}
+  #go{background:var(--accent);color:#fff}
+  #go:disabled{opacity:.45;cursor:not-allowed}
+  #reset{background:transparent;color:var(--mute);border:1px solid var(--line)}
+  #err{display:none;margin-top:14px;color:var(--bad);font-size:.95rem}
+  #result{display:none;margin-top:24px}
+  .verdict{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:18px 20px;border-radius:14px;border:1px solid;margin-bottom:20px}
+  .verdict.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,transparent)}
+  .verdict.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,transparent)}
+  .verdict .tag{font-size:1.7rem;font-weight:800;letter-spacing:.04em}
+  .verdict.ok .tag{color:var(--ok)} .verdict.bad .tag{color:var(--bad)}
+  .verdict .meta{color:var(--mute);font-size:.92rem;margin-left:auto;text-align:right}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  figure{margin:0}
+  figure img{width:100%;aspect-ratio:1;object-fit:contain;background:#000;border-radius:10px;border:1px solid var(--line);display:block}
+  figcaption{color:var(--mute);font-size:.85rem;margin-top:6px;text-align:center}
+  .bar{position:relative;height:10px;border-radius:99px;background:var(--line);margin:22px 0 6px}
+  .bar i{position:absolute;top:-3px;width:3px;height:16px;background:var(--text);border-radius:2px}
+  .bar b{position:absolute;left:0;top:0;height:100%;border-radius:99px}
+  .note{color:var(--mute);font-size:.82rem;margin-top:18px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}.verdict .meta{margin-left:0;text-align:left}}
+  .spin{display:inline-block;width:14px;height:14px;border:2px solid #fff6;border-top-color:#fff;border-radius:50%;animation:s .7s linear infinite;vertical-align:-2px;margin-right:8px}
+  @keyframes s{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5L16 9.5"/></svg></div>
+    <h1>DocVerify</h1>
+  </header>
+  <p class="sub">Upload a document image and the autoencoder will classify it as genuine or fake.</p>
+
+  <div class="card">
+    <div id="drop" tabindex="0">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent)"><path d="M12 16V4m0 0L7 9m5-5l5 5"/><path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg>
+      <strong>Drop a document image here, or click to browse</strong>
+      <span>JPG or JPEG, up to 10 MB</span>
+      <input id="file" type="file" accept=".jpg,.jpeg,image/jpeg" hidden>
+    </div>
+
+    <div id="preview" style="display:none">
+      <img id="thumb" alt="">
+      <div><div id="fname"></div><div id="fsize"></div></div>
+    </div>
+    <div id="err"></div>
+    <div class="row">
+      <button id="go" disabled>Check document</button>
+      <button id="reset" type="button">Clear</button>
+    </div>
+  </div>
+
+  <div id="result" class="card">
+    <div id="verdict" class="verdict">
+      <div class="tag" id="label"></div>
+      <div class="meta"><div id="conf"></div><div id="score"></div></div>
+    </div>
+    <div class="grid">
+      <figure><img id="i-orig" alt=""><figcaption>Input (resized)</figcaption></figure>
+      <figure><img id="i-rec" alt=""><figcaption>Reconstruction</figcaption></figure>
+      <figure><img id="i-heat" alt=""><figcaption>Error heatmap (brighter = less like genuine)</figcaption></figure>
+    </div>
+    <div class="bar"><b id="barfill"></b><i id="barmark"></i></div>
+    <div class="note" id="barnote"></div>
+    <div class="note">The model flags a document when its reconstruction error exceeds the threshold. Treat the result as a screening aid, not proof.</div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const drop = $('drop'), file = $('file'), go = $('go');
+let current = null;
+
+function setFile(f){
+  $('err').style.display = 'none';
+  $('result').style.display = 'none';
+  if(!f) return;
+  const ok = /\.jpe?g$/i.test(f.name) && (f.type === 'image/jpeg' || f.type === '');
+  if(!ok){ showErr('Please choose a .jpg or .jpeg image.'); return; }
+  if(f.size > 10*1024*1024){ showErr('File too large (max 10 MB).'); return; }
+  current = f;
+  $('thumb').src = URL.createObjectURL(f);
+  $('fname').textContent = f.name;
+  $('fsize').textContent = (f.size/1024).toFixed(0) + ' KB';
+  $('preview').style.display = 'flex';
+  go.disabled = false;
+}
+function showErr(m){ const e=$('err'); e.textContent=m; e.style.display='block'; }
+function clearAll(){
+  current = null; file.value=''; go.disabled = true;
+  $('preview').style.display='none'; $('result').style.display='none'; $('err').style.display='none';
+}
+
+drop.onclick = () => file.click();
+drop.onkeydown = e => { if(e.key==='Enter'||e.key===' '){ e.preventDefault(); file.click(); } };
+file.onchange = () => setFile(file.files[0]);
+['dragover','dragenter'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave','drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => setFile(e.dataTransfer.files[0]));
+$('reset').onclick = clearAll;
+
+go.onclick = async () => {
+  if(!current) return;
+  go.disabled = true; go.innerHTML = '<span class="spin"></span>Analysing…';
+  $('err').style.display='none';
+  const fd = new FormData(); fd.append('image', current);
+  try{
+    const r = await fetch('/predict', {method:'POST', body: fd});
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.error || 'Request failed');
+    render(d);
+  }catch(e){ showErr(e.message); }
+  go.disabled = false; go.textContent = 'Check document';
+};
+
+function render(d){
+  const bad = d.label === 'FAKE';
+  $('verdict').className = 'verdict ' + (bad ? 'bad' : 'ok');
+  $('label').textContent = bad ? '✕ FAKE' : '✓ GENUINE';
+  $('conf').textContent = 'Confidence ' + d.confidence + '%';
+  $('score').textContent = 'Reconstruction error ' + d.score.toFixed(5);
+  $('i-orig').src = d.original; $('i-rec').src = d.reconstruction; $('i-heat').src = d.heatmap;
+  const max = Math.max(d.threshold*2, d.score*1.1);
+  $('barfill').style.width = Math.min(d.score/max*100,100) + '%';
+  $('barfill').style.background = bad ? 'var(--bad)' : 'var(--ok)';
+  $('barmark').style.left = (d.threshold/max*100) + '%';
+  $('barnote').textContent = 'Score ' + d.score.toFixed(5) + ' vs. threshold ' + d.threshold.toFixed(5) + ' (marker)';
+  $('result').style.display = 'block';
+  $('result').scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+</script>
+</body>
+</html>

@@ -23,3 +23,33 @@ temp_ela.jpg
 .idea/
 .DS_Store
 Thumbs.db
+
+# Model weights & checkpoints
+*.pth
+*.pt
+*.onnx
+*.bin
+*.h5
+*.keras
+checkpoints/
+weights/
+
+# Training outputs & logs
+outputs/
+runs/
+logs/
+*.log
+
+# Local dataset folders (store large datasets on secondary drives or external paths)
+data/*
+!data/.gitkeep
+
+# Local environment & local-only configuration
+.env
+.env.local
+config.local.yaml
+config.yaml
+
+# PyTorch & model hub caches
+.cache/
+torch_cache/

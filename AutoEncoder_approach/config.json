@@ -1,0 +1,5 @@
+{
+  "image_size": 256,
+  "threshold": 0.01,
+  "weights": "autoencoder.pth"
+}
